@@ -20,7 +20,7 @@ public class UserDatabaseDAO implements UserDAO {
                 FROM users u
                 LEFT JOIN messages m
                 ON u.user_id = m.user_id
-                WHERE u.username = ? 
+                WHERE u.username = ?
                 """;
 
         User user = null;
@@ -30,7 +30,6 @@ public class UserDatabaseDAO implements UserDAO {
             pstmt.setString(1, username);
 
             try (ResultSet rs = pstmt.executeQuery()) {
-                user = null;
 
                 while (rs.next()) {
                     if (user == null) {
@@ -64,6 +63,7 @@ public class UserDatabaseDAO implements UserDAO {
     public User register(User user) {
         if (user == null || user.getUsername() == null || user.getPassword() == null) {
             System.out.println("Användarnamn eller lösenord kan ej var null");
+            return null;
         }
         String sql = """
                 INSERT INTO users (username, password)

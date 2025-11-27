@@ -22,7 +22,6 @@ public class DatabaseUtil {
             properties.load(input);
         } catch (IOException e) {
             System.out.println("Fel vid laddning av properties: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 

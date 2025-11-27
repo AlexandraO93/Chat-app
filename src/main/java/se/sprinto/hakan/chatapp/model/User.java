@@ -1,6 +1,5 @@
 package se.sprinto.hakan.chatapp.model;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,9 +21,6 @@ public class User {
     public User(String username, String password) {
         this.username = username;
         this.password = password;
-    }
-
-    public User(int userId, String username, String password, int messageId, String text, LocalDateTime date) {
     }
 
     public int getId() {

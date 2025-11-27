@@ -41,7 +41,7 @@ public class MessageDatabaseDAO implements MessageDAO {
 
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Fel vid sparande av meddelande" + e.getMessage());
         }
     }
 
@@ -49,7 +49,7 @@ public class MessageDatabaseDAO implements MessageDAO {
     public List<Message> getMessagesByUserId(int userId) {
         List<Message> messages = new ArrayList<>();     //Skapar lista där alla meddelanden sparas som separata objekt
         String sql = """
-                SELECT * FROM messages 
+                SELECT * FROM messages
                 WHERE user_id = ?
                 """;
 
@@ -70,7 +70,7 @@ public class MessageDatabaseDAO implements MessageDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Fel vid inläsning av meddelanden" + e.getMessage());
         }
         return messages;
     }
