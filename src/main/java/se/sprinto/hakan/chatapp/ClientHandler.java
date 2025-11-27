@@ -1,9 +1,9 @@
 package se.sprinto.hakan.chatapp;
 
 import se.sprinto.hakan.chatapp.dao.MessageDAO;
-import se.sprinto.hakan.chatapp.dao.MessageListDAO;
+import se.sprinto.hakan.chatapp.dao.MessageDatabaseDAO;
 import se.sprinto.hakan.chatapp.dao.UserDAO;
-import se.sprinto.hakan.chatapp.dao.UserListDAO;
+import se.sprinto.hakan.chatapp.dao.UserDatabaseDAO;
 import se.sprinto.hakan.chatapp.model.Message;
 import se.sprinto.hakan.chatapp.model.User;
 
@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class ClientHandler implements Runnable {
@@ -21,8 +23,8 @@ public class ClientHandler implements Runnable {
     private PrintWriter out;
     private User user;
 
-    private final UserDAO userDAO = new UserListDAO();
-    private final MessageDAO messageDAO = new MessageListDAO();
+    private final UserDAO userDBDAO = new UserDatabaseDAO();
+    private final MessageDAO messageDBDAO = new MessageDatabaseDAO();
 
     ClientHandler(Socket socket, ChatServer server) {
         this.socket = socket;
@@ -45,58 +47,61 @@ public class ClientHandler implements Runnable {
             writer.println("Välkommen! Har du redan ett konto? (ja/nej)");
             String answer = in.readLine();
 
-            if ("ja".equalsIgnoreCase(answer)) {
+            if ("ja".equalsIgnoreCase(answer) || "j".equalsIgnoreCase(answer)) {
                 writer.println("Ange användarnamn:");
                 String username = in.readLine();
                 writer.println("Ange lösenord:");
                 String password = in.readLine();
 
-                user = userDAO.login(username, password);
+                user = userDBDAO.login(username, password);
+
                 if (user == null) {
-                    writer.println("Fel användarnamn eller lösenord.");
+                    writer.println("Fel användarnamn eller lösenord.\n");
                     writer.println("Du måste skriva /quit nu för att avsluta denna klient");
                     writer.println("Pröva att återansluta med en ny klient");
-                    
                 }
             } else {
                 writer.println("Skapa nytt konto. Ange användarnamn:");
                 String username = in.readLine();
                 writer.println("Ange lösenord:");
                 String password = in.readLine();
-                user = userDAO.register(new User(username, password));
+                user = userDBDAO.register(new User(username, password));
                 writer.println("Konto skapat. Välkommen, " + user.getUsername() + "!");
             }
 
-            writer.println("Du är inloggad som: " + user.getUsername() + "");
-            writer.println("Nu kan du börja skriva meddelanden");
+            writer.println("Du är inloggad som: " + user.getUsername() + ".");
+            writer.println("Du har: " + user.getMessages().size() + " meddelanden sparade\n");
+            writer.println("Nu kan du börja skriva meddelanden\n");
             writer.println("Skriv /quit för att avsluta");
             writer.println("Skriv /mymsgs för att lista alla dina meddelanden");
-
-            System.out.println(user.getUsername() + " anslöt.");
 
             String message;
             while ((message = in.readLine()) != null) {
                 if (message.equalsIgnoreCase("/quit")) {
                     break;
                 } else if (message.equalsIgnoreCase("/mymsgs")) {
-                    // Hämta meddelanden för denna användare
-                    List<Message> messages = messageDAO.getMessagesByUserId(user.getId());
+                    List<Message> messages = messageDBDAO.getMessagesByUserId(user.getId());
                     if (messages.isEmpty()) {
                         out.println("Inga sparade meddelanden.");
                     } else {
+                        //Formaterar om datum till snyggare stil
+                        DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
                         out.println("Dina meddelanden:");
                         for (Message m : messages) {
-                            out.println("[" + m.getTimestamp() + "] " + m.getText());
+                            out.println("[" + m.getTimestamp().format(dateFormat) + "] " + m.getText());
                         }
+                        System.out.println(message);
                     }
                 } else {
                     server.broadcast(message, this);
-                    messageDAO.saveMessage(new Message(user.getId(), message, java.time.LocalDateTime.now()));
+                    messageDBDAO.saveMessage(new Message(user.getId(), message, LocalDateTime.now()));
                 }
             }
-
         } catch (IOException e) {
             System.out.println("Problem med klient: " + e.getMessage());
+
+        } catch (Exception e) {
+            e.printStackTrace();
         } finally {
             server.removeClient(this);
             try {
